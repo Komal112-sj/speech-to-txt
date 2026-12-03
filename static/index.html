@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speech to Text · Live</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="/"><span class="dot"></span>Speech to Text</a>
+    <nav class="nav">
+      <a href="/" class="active">Live</a>
+      <a href="/dashboard">History</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>Live transcription</h1>
+  <p class="sub">Speak naturally — Hindi, English or a mix of both. Words appear as you talk.</p>
+
+  <div id="banner" class="banner error" hidden></div>
+
+  <section class="card">
+    <div class="settings">
+      <label class="field">Engine
+        <select id="engine">
+          <option value="browser">Browser (Web Speech API)</option>
+          <option value="deepgram" disabled>Server · Deepgram multilingual (not configured)</option>
+        </select>
+      </label>
+      <label class="field" id="langField">Spoken language
+        <select id="lang">
+          <option value="hi-IN" selected>Hindi + English (Hinglish) · hi-IN</option>
+          <option value="en-IN">English (India) · en-IN</option>
+          <option value="en-US">English (US) · en-US</option>
+          <option value="kn-IN">Kannada · kn-IN</option>
+          <option value="mr-IN">Marathi · mr-IN</option>
+          <option value="ta-IN">Tamil · ta-IN</option>
+          <option value="te-IN">Telugu · te-IN</option>
+          <option value="bn-IN">Bengali · bn-IN</option>
+          <option value="gu-IN">Gujarati · gu-IN</option>
+          <option value="ml-IN">Malayalam · ml-IN</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint" id="engineHint"></p>
+
+    <div class="recorder">
+      <button class="mic" id="micBtn" aria-label="Start recording" title="Start / stop (Space)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="micIcon">
+          <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/>
+        </svg>
+      </button>
+      <div class="status">
+        <span class="state" id="state">Ready</span>
+        <span class="timer" id="timer">00:00</span>
+        <div class="meter" title="Microphone level"><span id="level"></span></div>
+      </div>
+    </div>
+
+    <div class="transcript" id="transcript" aria-live="polite"><span class="placeholder">Press the mic and start speaking… e.g. “Kal meeting hai at 10 AM, please slides ready rakhna.”</span></div>
+    <div class="transcript-meta">
+      <span id="wordCount">0 words</span>
+      <span id="langBadges"></span>
+    </div>
+
+    <div class="actions">
+      <label class="field">Title (optional)
+        <input type="text" id="title" maxlength="200" placeholder="Auto-generated from the first words">
+      </label>
+      <button class="btn" id="clearBtn">Clear</button>
+      <button class="btn primary" id="saveBtn" disabled>Save to history</button>
+    </div>
+    <p class="hint"><label><input type="checkbox" id="autoSave"> Auto-save when I stop recording</label></p>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script src="/static/live.js"></script>
+</body>
+</html>

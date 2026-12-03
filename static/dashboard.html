@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speech to Text · History</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="/"><span class="dot"></span>Speech to Text</a>
+    <nav class="nav">
+      <a href="/">Live</a>
+      <a href="/dashboard" class="active">History</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>Transcription history</h1>
+  <p class="sub">Everything you've saved, stored in the database. Search, view, edit or delete.</p>
+
+  <div id="banner" class="banner error" hidden></div>
+
+  <section class="stats">
+    <div class="card stat"><div class="k">Transcriptions</div><div class="v" id="sTotal">–</div></div>
+    <div class="card stat"><div class="k">Words transcribed</div><div class="v" id="sWords">–</div></div>
+    <div class="card stat"><div class="k">Audio recorded</div><div class="v" id="sDuration">–</div></div>
+    <div class="card stat"><div class="k">Languages</div><div class="v small" id="sLangs">–</div></div>
+  </section>
+
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search title or text (English or हिंदी)…" aria-label="Search">
+    <select id="fLang" aria-label="Language filter"><option value="">All languages</option></select>
+    <select id="fEngine" aria-label="Engine filter">
+      <option value="">All engines</option>
+      <option value="browser">Browser</option>
+      <option value="deepgram">Deepgram</option>
+      <option value="manual">Manual</option>
+    </select>
+    <select id="sort" aria-label="Sort">
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="longest">Most words</option>
+    </select>
+    <button class="btn primary" id="newBtn">+ New</button>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <div class="pager">
+    <span id="pageInfo"></span>
+    <div>
+      <button class="btn sm" id="prevBtn">← Prev</button>
+      <button class="btn sm" id="nextBtn">Next →</button>
+    </div>
+  </div>
+</main>
+
+<!-- View / edit / create -->
+<dialog id="editDialog">
+  <form method="dialog" id="editForm">
+    <h2 id="editHeading">Transcription</h2>
+    <div class="dialog-meta" id="editMeta"></div>
+    <label class="field">Title
+      <input type="text" id="editTitle" maxlength="200" placeholder="Auto-generated if empty">
+    </label>
+    <label class="field">Text
+      <textarea id="editText" required></textarea>
+    </label>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" id="copyBtn">Copy</button>
+      <button type="button" class="btn ghost" id="downloadBtn">Download .txt</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn" value="cancel" id="editCancel">Cancel</button>
+      <button type="submit" class="btn primary" id="editSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Delete confirmation -->
+<dialog id="deleteDialog">
+  <form method="dialog">
+    <h2>Delete transcription?</h2>
+    <p id="deleteText" style="margin:0;color:var(--muted)"></p>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn danger" value="confirm">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script src="/static/dashboard.js"></script>
+</body>
+</html>
