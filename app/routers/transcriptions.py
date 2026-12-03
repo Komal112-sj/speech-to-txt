@@ -2,13 +2,13 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..language import auto_title, detect_languages, normalise_codes, word_count
 from ..models import Transcription
-from ..schemas import Stats, TranscriptionCreate, TranscriptionOut, TranscriptionPage, TranscriptionUpdate
+from ..schemas import BulkDeleteRequest, BulkDeleteResult, Stats, TranscriptionCreate, TranscriptionOut, TranscriptionPage, TranscriptionUpdate
 
 router = APIRouter(prefix="/api/transcriptions", tags=["transcriptions"])
 
@@ -90,6 +90,17 @@ def get_stats(db: Session = Depends(get_db)):
         by_language=dict(sorted(by_language.items(), key=lambda kv: -kv[1])),
         by_engine=by_engine,
     )
+
+
+@router.post("/bulk-delete", response_model=BulkDeleteResult)
+def bulk_delete_transcriptions(payload: BulkDeleteRequest, db: Session = Depends(get_db)):
+    """Delete up to 100 transcriptions in one transaction. Unknown ids are reported, not treated as errors."""
+    ids = list(dict.fromkeys(payload.ids))  # de-duplicate, keep order
+    existing = set(db.scalars(select(Transcription.id).where(Transcription.id.in_(ids))))
+    if existing:
+        db.execute(delete(Transcription).where(Transcription.id.in_(existing)))
+        db.commit()
+    return BulkDeleteResult(deleted=len(existing), not_found=[i for i in ids if i not in existing])
 
 
 @router.get("/{transcription_id}", response_model=TranscriptionOut)

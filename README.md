@@ -116,6 +116,7 @@ mysql+pymysql://user:pass@localhost:3306/stt?charset=utf8mb4
 | `GET` | `/api/transcriptions/{id}` | Read one |
 | `PUT` | `/api/transcriptions/{id}` | Update `title` and/or `text` (partial, languages re-detected) |
 | `DELETE` | `/api/transcriptions/{id}` | Delete (204) |
+| `POST` | `/api/transcriptions/bulk-delete` | Delete up to 100 at once: `{"ids": [1, 2, 3]}` → `{deleted, not_found}` |
 | `GET` | `/api/transcriptions/stats` | Totals, words, duration, counts per language and engine |
 | `GET` | `/api/config` | Which engines are available |
 | `WS` | `/ws/transcribe` | Binary audio in, JSON transcripts out |
