@@ -8,7 +8,7 @@ const el = {
   engine: $("engine"), lang: $("lang"), langField: $("langField"), hint: $("engineHint"),
   mic: $("micBtn"), state: $("state"), timer: $("timer"), level: $("level"),
   transcript: $("transcript"), wordCount: $("wordCount"), langBadges: $("langBadges"),
-  title: $("title"), clear: $("clearBtn"), save: $("saveBtn"), autoSave: $("autoSave"), banner: $("banner"),
+  title: $("title"), clear: $("clearBtn"), copy: $("copyBtn"), download: $("downloadBtn"), save: $("saveBtn"), autoSave: $("autoSave"), banner: $("banner"),
 };
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -49,9 +49,20 @@ async function init() {
   el.autoSave.addEventListener("change", () => { try { localStorage.setItem("stt.autoSave", el.autoSave.checked ? "1" : "0"); } catch (_) {} });
   el.mic.addEventListener("click", toggle);
   el.clear.addEventListener("click", clearAll);
+  el.copy.addEventListener("click", copyText);
+  el.download.addEventListener("click", downloadText);
+  // Warn before leaving with a recording in progress or text that was never saved.
+  window.addEventListener("beforeunload", e => {
+    if (hasUnsavedWork()) { e.preventDefault(); e.returnValue = ""; }
+  });
   el.save.addEventListener("click", () => save(false));
   el.transcript.addEventListener("input", updateMeta);
   document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (!el.save.disabled) save(false);
+      return;
+    }
     const t = e.target;
     if (e.code === "Space" && !(t.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(t.tagName))) {
       e.preventDefault(); toggle();
@@ -319,6 +330,43 @@ function updateMeta() {
   el.wordCount.textContent = `${n} word${n === 1 ? "" : "s"}`;
   el.langBadges.innerHTML = langBadges(languagesForSave(text) || detectLanguages(text));
   el.save.disabled = phase !== "idle" || !text || text === lastSavedText;
+  el.copy.disabled = el.download.disabled = !text;
+}
+
+function hasUnsavedWork() {
+  if (phase !== "idle") return true;
+  const text = readEditedText();
+  return Boolean(text) && text !== lastSavedText;
+}
+
+async function copyText() {
+  const text = currentText();
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Transcript copied to clipboard");
+  } catch (_) {
+    // Clipboard API needs https/localhost and permission; fall back to selecting the text.
+    const range = document.createRange();
+    range.selectNodeContents(el.transcript);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    toast("Text selected: press Ctrl+C to copy");
+  }
+}
+
+function downloadText() {
+  const text = currentText();
+  if (!text) return;
+  const base = (el.title.value.trim() || `transcript-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}`)
+    .replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "transcript";
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `${base}.txt` });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function setState(s) { el.state.textContent = s; }

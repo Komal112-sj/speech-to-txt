@@ -124,6 +124,7 @@ dialog .dialog-meta { color: var(--muted); font-size: .82rem; display: flex; gap
 .banner { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: .9rem; }
 .banner.error { background: var(--danger-soft); color: #b42318; }
 .banner.info { background: var(--accent-soft); color: #3730a3; }
+kbd { font: inherit; font-size: .75rem; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--panel); }
 [hidden] { display: none !important; }
 
 @media (max-width: 640px) {
