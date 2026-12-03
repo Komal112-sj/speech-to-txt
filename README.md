@@ -1,5 +1,7 @@
 # Speech to Text: real-time multilingual transcription
 
+![Tests](https://github.com/Komal112-sj/speech-to-txt/actions/workflows/tests.yml/badge.svg)
+
 A web app that transcribes speech **live, word by word, while you talk**. It handles mixed **Hindi and English (Hinglish)**
 in the same sentence. Every saved transcription goes into a **relational database**, and a **History dashboard** gives
 full CRUD: create, read, update and delete.
@@ -133,6 +135,9 @@ curl -X POST localhost:8000/api/transcriptions -H "Content-Type: application/jso
 pytest -q                                                             # SQLite
 TEST_DATABASE_URL=postgresql+psycopg://stt:stt@localhost:5432/stt pytest -q   # PostgreSQL
 ```
+
+GitHub Actions (`.github/workflows/tests.yml`) runs the suite on every push and pull request,
+once against SQLite and once against a PostgreSQL 16 service container.
 
 ---
 
