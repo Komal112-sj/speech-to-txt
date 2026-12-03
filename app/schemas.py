@@ -38,6 +38,15 @@ class TranscriptionUpdate(BaseModel):
         return v
 
 
+class BulkDeleteRequest(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)
+
+
+class BulkDeleteResult(BaseModel):
+    deleted: int
+    not_found: list[int]
+
+
 class TranscriptionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

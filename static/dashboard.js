@@ -1,7 +1,7 @@
 // History dashboard: list + search + filters + pagination, and Create / Read / Update / Delete.
 const $ = id => document.getElementById(id);
 const PAGE_SIZE = 10;
-const state = { page: 1, total: 0, items: [], editing: null, deleting: null };
+const state = { page: 1, total: 0, items: [], editing: null, deleting: null, selected: new Set() };
 
 const ui = {
   list: $("list"), q: $("q"), fLang: $("fLang"), fEngine: $("fEngine"), sort: $("sort"),
@@ -42,6 +42,7 @@ async function loadList() {
     if (!data.items.length && state.page > 1) { state.page--; return loadList(); }
     state.items = data.items;
     state.total = data.total;
+    state.selected.clear();
     hideBanner();
     renderList();
   } catch (err) { showBanner(`Could not load transcriptions: ${err.message}`); }
@@ -58,8 +59,8 @@ function renderList() {
       : 'No transcriptions yet. <a href="/">Record your first one</a> or add one with “+ New”.'}</div>`;
   } else {
     ui.list.innerHTML = state.items.map(t => `
-      <article class="card item" data-id="${t.id}">
-        <h3>${escapeHtml(t.title)}</h3>
+      <article class="card item${state.selected.has(t.id) ? " selected" : ""}" data-id="${t.id}">
+        <h3><input type="checkbox" data-act="select" aria-label="Select ${escapeHtml(t.title)}" ${state.selected.has(t.id) ? "checked" : ""}>${escapeHtml(t.title)}</h3>
         <div class="row-actions">
           <button class="btn sm ghost" data-act="view">View / Edit</button>
           <button class="btn sm ghost" data-act="delete" style="color:var(--danger)">Delete</button>
@@ -75,6 +76,7 @@ function renderList() {
         </div>
       </article>`).join("");
   }
+  updateSelectionUi();
   const pages = Math.max(1, Math.ceil(state.total / PAGE_SIZE));
   const from = state.total ? (state.page - 1) * PAGE_SIZE + 1 : 0;
   ui.pageInfo.textContent = `${from}–${Math.min(state.page * PAGE_SIZE, state.total)} of ${state.total}`;
@@ -131,6 +133,32 @@ $("downloadBtn").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+// ---------------------------------------------------------------- selection (bulk delete)
+function updateSelectionUi() {
+  const n = state.selected.size;
+  $("selectedCount").textContent = n ? `${n} selected` : "";
+  $("bulkDeleteBtn").hidden = !n;
+  $("bulkDeleteBtn").textContent = `Delete selected (${n})`;
+  const all = $("selectAll");
+  all.disabled = !state.items.length;
+  all.checked = n > 0 && n === state.items.length;
+  all.indeterminate = n > 0 && n < state.items.length;
+}
+
+$("selectAll").addEventListener("change", e => {
+  state.selected = new Set(e.target.checked ? state.items.map(t => t.id) : []);
+  renderList();
+});
+
+$("bulkDeleteBtn").addEventListener("click", () => {
+  const n = state.selected.size;
+  if (!n) return;
+  state.deleting = { bulk: [...state.selected] };
+  ui.deleteText.textContent = `${n} transcription${n === 1 ? "" : "s"} will be permanently removed.`;
+  ui.deleteDialog.returnValue = "";
+  ui.deleteDialog.showModal();
+});
+
 // ---------------------------------------------------------------- delete
 function openDelete(item) {
   state.deleting = item;
@@ -142,14 +170,27 @@ function openDelete(item) {
 ui.deleteDialog.addEventListener("close", async () => {
   if (ui.deleteDialog.returnValue !== "confirm" || !state.deleting) return;
   try {
-    await api(`/api/transcriptions/${state.deleting.id}`, { method: "DELETE" });
-    toast("Transcription deleted");
+    if (state.deleting.bulk) {
+      const res = await api("/api/transcriptions/bulk-delete", { method: "POST", body: JSON.stringify({ ids: state.deleting.bulk }) });
+      toast(`${res.deleted} transcription${res.deleted === 1 ? "" : "s"} deleted`);
+    } else {
+      await api(`/api/transcriptions/${state.deleting.id}`, { method: "DELETE" });
+      toast("Transcription deleted");
+    }
     refresh();
   } catch (err) { toast(`Delete failed: ${escapeHtml(err.message)}`); }
   state.deleting = null;
 });
 
 // ---------------------------------------------------------------- events
+ui.list.addEventListener("change", e => {
+  if (e.target.dataset.act !== "select") return;
+  const id = Number(e.target.closest(".item").dataset.id);
+  if (e.target.checked) state.selected.add(id); else state.selected.delete(id);
+  e.target.closest(".item").classList.toggle("selected", e.target.checked);
+  updateSelectionUi();
+});
+
 ui.list.addEventListener("click", async e => {
   const btn = e.target.closest("button[data-act]");
   if (!btn) return;
