@@ -70,3 +70,17 @@ async function api(path, options = {}) {
   }
   return res.status === 204 ? null : res.json();
 }
+
+// ---------------------------------------------------------------- theme toggle
+(function setupThemeToggle() {
+  const btn = document.getElementById("themeToggle");
+  if (!btn) return;
+  const sync = () => btn.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
+  btn.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("stt.theme", next); } catch (_) { /* storage unavailable */ }
+    sync();
+  });
+  sync();
+})();
