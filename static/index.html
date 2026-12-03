@@ -71,10 +71,13 @@
       <label class="field">Title (optional)
         <input type="text" id="title" maxlength="200" placeholder="Auto-generated from the first words">
       </label>
+      <button class="btn" id="copyBtn" disabled title="Copy transcript">Copy</button>
+      <button class="btn" id="downloadBtn" disabled title="Download as .txt">Download</button>
       <button class="btn" id="clearBtn">Clear</button>
       <button class="btn primary" id="saveBtn" disabled>Save to history</button>
     </div>
-    <p class="hint"><label><input type="checkbox" id="autoSave"> Auto-save when I stop recording</label></p>
+    <p class="hint"><label><input type="checkbox" id="autoSave"> Auto-save when I stop recording</label>
+      · Shortcuts: <kbd>Space</kbd> start/stop · <kbd>Ctrl</kbd>+<kbd>S</kbd> save</p>
   </section>
 </main>
 
