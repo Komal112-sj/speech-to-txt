@@ -31,11 +31,29 @@ async function loadStats() {
   } catch (err) { showBanner(`Could not load stats: ${err.message}`); }
 }
 
-async function loadList() {
-  const params = new URLSearchParams({ page: state.page, page_size: PAGE_SIZE, sort: ui.sort.value });
+function filterParams() {
+  const params = new URLSearchParams();
   if (ui.q.value.trim()) params.set("q", ui.q.value.trim());
   if (ui.fLang.value) params.set("language", ui.fLang.value);
   if (ui.fEngine.value) params.set("engine", ui.fEngine.value);
+  return params;
+}
+
+// Export links always download exactly what the current filters show.
+function updateExportLinks() {
+  for (const [id, format] of [["exportCsv", "csv"], ["exportJson", "json"]]) {
+    const params = filterParams();
+    params.set("format", format);
+    $(id).href = `/api/transcriptions/export?${params}`;
+  }
+}
+
+async function loadList() {
+  const params = filterParams();
+  params.set("page", state.page);
+  params.set("page_size", PAGE_SIZE);
+  params.set("sort", ui.sort.value);
+  updateExportLinks();
   try {
     const data = await api(`/api/transcriptions?${params}`);
     // If we deleted the last item on a page, step back a page.

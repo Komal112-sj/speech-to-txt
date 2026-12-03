@@ -1,4 +1,8 @@
-"""REST API: CRUD for stored transcriptions + dashboard stats."""
+"""REST API: CRUD for stored transcriptions, export and dashboard stats."""
+import csv
+import io
+import json
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -11,6 +15,27 @@ from ..models import Transcription
 from ..schemas import Stats, TranscriptionCreate, TranscriptionOut, TranscriptionPage, TranscriptionUpdate
 
 router = APIRouter(prefix="/api/transcriptions", tags=["transcriptions"])
+
+
+def _apply_filters(stmt, q: str | None, language: str | None, engine: str | None):
+    """Shared search/filter logic for the list and export endpoints."""
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(or_(Transcription.title.ilike(like), Transcription.text.ilike(like)))
+    if language:
+        code = language.strip().lower()
+        # Match the code as a whole item in the comma-separated list
+        stmt = stmt.where(("," + Transcription.languages + ",").like(f"%,{code},%"))
+    if engine:
+        stmt = stmt.where(Transcription.engine == engine)
+    return stmt
+
+
+def _csv_safe(value):
+    """Stop spreadsheet apps from treating a cell as a formula (CSV injection)."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
 
 
 def _get_or_404(db: Session, transcription_id: int) -> Transcription:
@@ -47,17 +72,7 @@ def list_transcriptions(
     page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Transcription)
-    if q and q.strip():
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Transcription.title.ilike(like), Transcription.text.ilike(like)))
-    if language:
-        code = language.strip().lower()
-        # Match the code as a whole item in the comma-separated list
-        stmt = stmt.where(("," + Transcription.languages + ",").like(f"%,{code},%"))
-    if engine:
-        stmt = stmt.where(Transcription.engine == engine)
-
+    stmt = _apply_filters(select(Transcription), q, language, engine)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 
     order = {
@@ -67,6 +82,44 @@ def list_transcriptions(
     }[sort]
     items = db.scalars(stmt.order_by(*order).offset((page - 1) * page_size).limit(page_size)).all()
     return TranscriptionPage(items=items, total=total, page=page, page_size=page_size)
+
+
+EXPORT_FIELDS = ["id", "title", "text", "languages", "engine", "duration_seconds", "word_count", "created_at", "updated_at"]
+
+
+@router.get("/export")
+def export_transcriptions(
+    format: Literal["csv", "json"] = "csv",
+    q: str | None = Query(default=None, max_length=200),
+    language: str | None = Query(default=None, max_length=8),
+    engine: str | None = Query(default=None, max_length=20),
+    db: Session = Depends(get_db),
+):
+    """Download every transcription matching the filters (same filters as the list)."""
+    stmt = _apply_filters(select(Transcription), q, language, engine)
+    rows = [TranscriptionOut.model_validate(t) for t in db.scalars(stmt.order_by(Transcription.created_at.desc(), Transcription.id.desc()))]
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+
+    if format == "json":
+        body = json.dumps([r.model_dump(mode="json") for r in rows], ensure_ascii=False, indent=2)
+        media, ext = "application/json; charset=utf-8", "json"
+    else:
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(EXPORT_FIELDS)
+        for r in rows:
+            d = r.model_dump(mode="json")
+            d["languages"] = ",".join(d["languages"])
+            writer.writerow([_csv_safe(d[f]) for f in EXPORT_FIELDS])
+        # BOM so Excel opens UTF-8 (Devanagari) correctly
+        body = "\ufeff" + buf.getvalue()
+        media, ext = "text/csv; charset=utf-8", "csv"
+
+    return Response(
+        content=body,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="transcriptions-{stamp}.{ext}"'},
+    )
 
 
 @router.get("/stats", response_model=Stats)
